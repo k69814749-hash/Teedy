@@ -35,7 +35,7 @@ jobs:
             ffmpeg mediainfo tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
 
       - name: Maven build
-        run: mvn -B -ntp clean package -DskipTests
+        run: mvn -B -ntp clean install -DskipTests
 
       - name: PMD code check
         run: mvn -B -ntp pmd:pmd

@@ -20,7 +20,7 @@ pipeline {
 
         stage('Maven Build') {
             steps {
-                sh 'mvn -B -ntp clean package -DskipTests'
+                sh 'mvn -B -ntp clean install -DskipTests'
             }
         }
 
