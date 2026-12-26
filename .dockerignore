@@ -1,0 +1,17 @@
+# 仅保留 Dockerfile 构建所需的 docs.xml 与 prod WAR，避免把 node_modules、.git、
+# 其他模块的 target 等数百 MB 内容发送到 Docker 守护进程
+.git
+.github
+k8s
+docs-android
+docs-importer
+docs
+scripts
+docs-core
+docs-web-common
+docs-web/src
+docs-web/pom.xml
+docs-web/target/*
+!docs-web/target/docs-web-*.war
+target
+data
