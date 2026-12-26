@@ -156,7 +156,7 @@ jobs:
       - name: Build image inside minikube
         run: |
           eval $(minikube docker-env)
-          docker build -t k69814749/teedy:latest .
+          DOCKER_BUILDKIT=0 docker build -t k69814749/teedy:latest .
 
       - name: Deploy to Kubernetes
         run: |
