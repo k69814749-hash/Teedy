@@ -19,3 +19,7 @@ docs/*
 
 #macos
 .DS_Store
+
+# local runtime data and report output
+/data
+/target

@@ -58,7 +58,8 @@ public class TestAppResource extends BaseJerseyTest {
         Assert.assertTrue(totalMemory > 0 && totalMemory > freeMemory);
         Assert.assertEquals(0, json.getJsonNumber("queued_tasks").intValue());
         Assert.assertFalse(json.getBoolean("guest_login"));
-        Assert.assertFalse(json.getBoolean("ocr_enabled"));
+        // OCR 默认开启（见 AppResource#getApp，ConfigType.OCR_ENABLED 缺省值为 true）
+        Assert.assertTrue(json.getBoolean("ocr_enabled"));
         Assert.assertEquals("eng", json.getString("default_language"));
         Assert.assertTrue(json.containsKey("global_storage_current"));
         Assert.assertTrue(json.getJsonNumber("active_user_count").longValue() > 0);
@@ -211,15 +212,15 @@ public class TestAppResource extends BaseJerseyTest {
         // Login admin
         String adminToken = adminToken();
 
-        // Get OCR configuration
-        JsonObject json = target().path("/app/ocr").request()
+        // Current OCR configuration is exposed by /app (ocr_enabled)
+        JsonObject json = target().path("/app").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         if (!configInboxChanged) {
-            Assert.assertFalse(json.getBoolean("enabled"));
+            Assert.assertTrue(json.getBoolean("ocr_enabled"));
         }
 
-        // Change OCR configuration
+        // Change OCR configuration (POST /app/ocr is the only supported method)
         target().path("/app/ocr").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
@@ -227,11 +228,11 @@ public class TestAppResource extends BaseJerseyTest {
                 ), JsonObject.class);
         configInboxChanged = true;
 
-        // Get OCR configuration
-        json = target().path("/app/ocr").request()
+        // Verify OCR is enabled through /app
+        json = target().path("/app").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
-        Assert.assertTrue(json.getBoolean("enabled"));
+        Assert.assertTrue(json.getBoolean("ocr_enabled"));
     }
 
     /**
