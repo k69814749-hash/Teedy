@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: teedy
+  labels:
+    app: teedy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: teedy
+  template:
+    metadata:
+      labels:
+        app: teedy
+    spec:
+      containers:
+        - name: teedy
+          image: k69814749/teedy:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DOCS_ADMIN_EMAIL_INIT
+              value: "admin@example.com"
+            - name: DOCS_ADMIN_PASSWORD_INIT
+              value: "$2a$05$PcMNUbJvsk7QHFSfEIDaIOjk1VI9/E7IPjTKx.jkjPxkx2EOKSoPS"  # bcrypt hash from upstream docker-compose (plain: superSecure)
