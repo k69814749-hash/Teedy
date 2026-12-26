@@ -69,3 +69,113 @@ jobs:
             docs-core/target/reports/**
             docs-web-common/target/reports/**
           if-no-files-found: warn
+
+  docker:
+    name: Docker build and run
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Grunt CLI
+        run: npm install -g grunt-cli
+
+      - name: Build production WAR
+        run: mvn -B -ntp -Pprod -DskipTests clean package
+
+      - name: Build Docker image
+        run: docker build -t k69814749/teedy:latest .
+
+      - name: Run container on port 8888
+        run: |
+          docker run -d --name teedy -p 8888:8080 k69814749/teedy:latest
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8888/api/app; then
+              echo
+              echo "Teedy is reachable on port 8888"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs teedy
+          exit 1
+
+      - name: Show container status
+        if: always()
+        run: docker ps -a
+
+  kubernetes:
+    name: Kubernetes (minikube) deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Grunt CLI
+        run: npm install -g grunt-cli
+
+      - name: Build production WAR
+        run: mvn -B -ntp -Pprod -DskipTests clean package
+
+      - name: Install minikube and kubectl
+        run: |
+          curl -fsSL -o minikube https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+          sudo install minikube /usr/local/bin/minikube
+          curl -fsSL -o kubectl "https://dl.k8s.io/release/v1.30.0/bin/linux/amd64/kubectl"
+          sudo install kubectl /usr/local/bin/kubectl
+          minikube version
+          kubectl version --client
+
+      - name: Start minikube
+        run: minikube start --driver=docker --cpus=2 --memory=3500mb
+
+      - name: Build image inside minikube
+        run: |
+          eval $(minikube docker-env)
+          docker build -t k69814749/teedy:latest .
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl apply -f k8s/teedy-deployment.yaml
+          kubectl apply -f k8s/teedy-service.yaml
+          kubectl rollout status deployment/teedy --timeout=240s
+          kubectl get pods,svc
+
+      - name: Verify Teedy via port-forward
+        run: |
+          kubectl port-forward svc/teedy-service 8888:8080 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8888/api/app; then
+              echo
+              echo "Teedy is reachable through Kubernetes service on port 8888"
+              exit 0
+            fi
+            sleep 3
+          done
+          kubectl describe pods
+          kubectl logs deployment/teedy
+          exit 1
